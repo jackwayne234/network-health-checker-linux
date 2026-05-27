@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SOURCE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+APP_DEST="$HOME/.local/share/simple-desktop-apps/network-health-checker"
+DESKTOP_DIR="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
+DESKTOP_FILE="$DESKTOP_DIR/Network_Health_Checker.desktop"
+
+mkdir -p "$APP_DEST" "$DESKTOP_DIR"
+rm -rf "$APP_DEST/.app_runtime"
+cp -a "$SOURCE_DIR/.app_runtime" "$APP_DEST/.app_runtime"
+
+cat > "$APP_DEST/open-network-health-checker.sh" <<'INNER'
+#!/usr/bin/env bash
+set -euo pipefail
+APP_DIR="$HOME/.local/share/simple-desktop-apps/network-health-checker/.app_runtime"
+cd "$APP_DIR"
+exec python3 network_health_checker.py "$@"
+INNER
+chmod +x "$APP_DEST/open-network-health-checker.sh"
+
+cat > "$DESKTOP_FILE" <<INNER
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Network Health Checker
+Comment=Check internet and network health with one button
+Exec=/usr/bin/bash $APP_DEST/open-network-health-checker.sh
+Icon=network-workgroup
+Terminal=false
+Categories=Utility;Network;
+StartupNotify=false
+INNER
+chmod +x "$DESKTOP_FILE"
+gio set -t string "$DESKTOP_FILE" metadata::trusted true 2>/dev/null || gio set "$DESKTOP_FILE" metadata::trusted true 2>/dev/null || true
+
+# If a notification tool exists, show a simple success message. Otherwise stay silent.
+if command -v notify-send >/dev/null 2>&1; then
+  notify-send "Network Health Checker" "Desktop icon created."
+fi
+
+echo "Desktop icon created. Look on your Desktop for: Network Health Checker"

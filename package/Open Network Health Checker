@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.app_runtime" && pwd)"
+cd "$APP_DIR"
+exec python3 network_health_checker.py "$@"
